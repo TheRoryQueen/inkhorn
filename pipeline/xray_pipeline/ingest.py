@@ -23,6 +23,9 @@ import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
+from . import db as dbm
+from .classify import Classification, classify_entry, is_form_of_entry
+
 
 def _ssl_context() -> ssl.SSLContext:
     """macOS framework Python ships without system CA certs; prefer certifi."""
@@ -33,8 +36,6 @@ def _ssl_context() -> ssl.SSLContext:
     except ImportError:
         return ssl.create_default_context()
 
-from . import db as dbm
-from .classify import Classification, classify_entry, is_form_of_entry
 
 KAIKKI_URL = "https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz"
 
@@ -69,9 +70,7 @@ def acceptable(entry: dict) -> bool:
     # lexicon keys are lowercase single tokens; skip phrases and odd shapes
     if " " in word or "/" in word:
         return False
-    if is_form_of_entry(entry):
-        return False
-    return True
+    return not is_form_of_entry(entry)
 
 
 def run(

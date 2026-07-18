@@ -52,14 +52,32 @@ def get_meta(conn: sqlite3.Connection, key: str, default: str = "") -> str:
 
 def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
     conn.execute(
-        "INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        "INSERT INTO meta(key, value) VALUES(?, ?)"
+        " ON CONFLICT(key) DO UPDATE SET value=excluded.value",
         (key, value),
+    )
+
+
+def _quality(method: str, confidence: str) -> int:
+    return (2 if method == "templates" else 1 if method == "text" else 0) + (
+        1 if confidence == "high" else 0
     )
 
 
 def upsert_word(
     conn: sqlite3.Connection, lemma: str, pos: str, c: Classification
 ) -> None:
+    """Insert; on (lemma, pos) conflict keep the better row.
+
+    kaikki emits one entry per etymology section, in Wiktionary order — the
+    primary/oldest etymology first. On equal quality the FIRST entry wins
+    (dairy "cheese" beats the slang-from-Persian "cheese").
+    """
+    row = conn.execute(
+        "SELECT method, confidence FROM words WHERE lemma=? AND pos=?", (lemma, pos)
+    ).fetchone()
+    if row is not None and _quality(c.method, c.confidence) <= _quality(row[0], row[1]):
+        return
     conn.execute(
         "INSERT OR REPLACE INTO words(lemma, pos, origin, era, confidence, chain, method)"
         " VALUES(?,?,?,?,?,?,?)",

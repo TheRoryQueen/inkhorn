@@ -27,7 +27,8 @@ FRENCH: frozenset[str] = frozenset(
         "frm",  # Middle French
         "fro",  # Old French
         "xno",  # Anglo-Norman
-        "roa-onf",  # Old Northern French
+        "fro-nor",  # Old Northern French (kaikki's code)
+        "roa-onf",  # Old Northern French (older code)
         "roa-oan",  # (occasionally seen variants)
     }
 )
@@ -41,6 +42,8 @@ LATIN: frozenset[str] = frozenset(
         "la-new",  # New Latin
         "la-ecc",  # Ecclesiastical Latin
         "la-vul",  # Vulgar Latin
+        "la-eme",  # Early Medieval Latin
+        "itc-ola",  # Old Latin
         "VL.",
         "LL.",
         "ML.",

@@ -109,19 +109,16 @@ def _category(code: str) -> str | None:
     return None
 
 
-_ERA_BY_DONOR_RECEIVING: dict[tuple[str, str], int] = {
-    # donor category, receiving language -> century
-    ("norse", "enm"): 10,
-    ("norse", "ang"): 10,
-    ("norse", "en"): 19,  # antiquarian borrowings: saga, ski
-    ("french", "enm"): 13,
-    ("french", "en"): 17,
-    ("latin", "enm"): 14,
-    ("latin", "en"): 16,
-    ("greek", "enm"): 14,
-    ("greek", "en"): 16,
-    ("other", "enm"): 14,
-    ("other", "en"): 17,
+#: donor category -> (era when the word existed in Middle English, era when not).
+#: kaikki flattens every template's receiving arg to "en", so "how far back the
+#: word goes" is read off the source sequence (enm / ang steps), not the args.
+_ERA_BY_DONOR: dict[str, tuple[int, int]] = {
+    "norse": (10, 19),  # ME Norse loans are the Viking-age layer; direct modern
+    # borrowings (saga, ski) are 19th-century antiquarian
+    "latin": (14, 16),
+    "greek": (14, 16),
+    "other": (14, 17),
+    "french": (13, 17),  # normally overridden by _SOURCE_ERA below
 }
 
 
@@ -137,13 +134,18 @@ _SOURCE_ERA: dict[str, int] = {
 }
 
 
-def _era_for(donor_cat: str, first: Step, chain: tuple[str, ...]) -> int:
-    receiving = first.receiving if first.receiving in ENGLISH_LINE else "en"
-    if receiving == "ang":
+def _era_for(donor_cat: str, first: Step, reached_ang: bool, reached_enm: bool) -> int:
+    if reached_ang or first.receiving == "ang":
         return 9  # anything already in Old English entered by the 9th century
     if first.source in _SOURCE_ERA:
         return _SOURCE_ERA[first.source]
-    return _ERA_BY_DONOR_RECEIVING.get((donor_cat, receiving), 16)
+    in_me = reached_enm or first.receiving == "enm"
+    # Norse loans reached via derivation (not a deliberate modern borrowing)
+    # belong to the medieval layer even when kaikki omits the enm step.
+    if donor_cat == "norse" and not first.template.startswith("bor"):
+        in_me = True
+    me_era, modern_era = _ERA_BY_DONOR.get(donor_cat, (14, 16))
+    return me_era if in_me else modern_era
 
 
 def classify_chain(steps: list[Step]) -> Classification | None:
@@ -153,10 +155,14 @@ def classify_chain(steps: list[Step]) -> Classification | None:
 
     donors: list[Step] = []
     reached_ang = False
+    reached_enm = False
     for s in steps:
-        if s.source in ENGLISH_LINE:
-            if s.source == "ang":
+        # dialect/etymology-only sub-codes (ang-ang Anglian, enm-*) stay in line
+        if s.source in ENGLISH_LINE or s.source.startswith(("ang-", "enm-")):
+            if s.source == "ang" or s.source.startswith("ang-"):
                 reached_ang = True
+            elif s.source == "enm" or s.source.startswith("enm-"):
+                reached_enm = True
             continue
         if is_proto(s.source) or s.source in FAMILY_CODES:
             break  # reconstructed/family-level tails are speculative
@@ -184,29 +190,28 @@ def classify_chain(steps: list[Step]) -> Classification | None:
     # wins over the transmission languages. "alchemy" (Arabic before Greek) ->
     # other; "philosophy"/"beige" (Greek first) -> greek; "beef" (Latin behind
     # French, neither Greek nor exotic) -> falls through to the first donor.
+    def era(cat: str) -> int:
+        return _era_for(cat, first, reached_ang, reached_enm)
+
     for code in deduped[:4]:
         cat = _category(code)
         if cat == "greek":
-            return Classification("greek", _era_for("greek", first, chain), "high", chain,
-                                  "templates")
+            return Classification("greek", era("greek"), "high", chain, "templates")
         if cat is None and code not in GERMANIC_OTHER:
-            return Classification("other", _era_for("other", first, chain), "high", chain,
-                                  "templates")
+            return Classification("other", era("other"), "high", chain, "templates")
 
     first_cat = _category(first.source)
     if first_cat == "norse":
-        return Classification("norse", _era_for("norse", first, chain), "high", chain, "templates")
+        return Classification("norse", era("norse"), "high", chain, "templates")
     if first_cat == "french":
-        return Classification(
-            "french", _era_for("french", first, chain), "high", chain, "templates"
-        )
+        return Classification("french", era("french"), "high", chain, "templates")
     if first_cat == "latin":
-        return Classification("latin", _era_for("latin", first, chain), "high", chain, "templates")
+        return Classification("latin", era("latin"), "high", chain, "templates")
     if first_cat == "old_english":
         return Classification("old_english", 9, "high", chain, "templates")
 
     # Germanic-other and anything else that slipped through
-    return Classification("other", _era_for("other", first, chain), "high", chain, "templates")
+    return Classification("other", era("other"), "high", chain, "templates")
 
 
 _TEXT_PATTERNS: list[tuple[re.Pattern[str], Origin, int]] = [
