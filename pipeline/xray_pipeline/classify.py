@@ -1,0 +1,278 @@
+"""Etymology-chain classifier.
+
+Turns one kaikki.org entry (already parsed JSON) into an origin/era
+classification. Pure functions only — the table-driven tests in
+``tests/test_classify_table.py`` exercise ``classify_chain`` and
+``classify_entry`` directly.
+
+Classification rule (documented decision)
+-----------------------------------------
+Walk the ordered ``etymology_templates``. Steps are (template, receiving
+language, source language). While receiving+source stay inside the English
+line (en -> enm -> ang) via inheritance, keep walking. The first source
+outside the line is the *donor chain* d1..dk (we keep following der/bor/inh
+steps until a proto-language or the list ends).
+
+Precedence (donor chain deduped by category; reconstructed/proto and
+family-level codes terminate it):
+
+1. Within the first 4 hops, the shallowest of {Greek, exotic} wins over the
+   transmission languages: "algebra" (Arabic before anything Greek) ->
+   ``other``; "philosophy" (Greek via French+Latin) -> ``greek``; "alchemy"
+   (Arabic at hop 2, Greek at hop 3) -> ``other``.
+2. Else by the first donor d1: Norse -> ``norse``; French family ->
+   ``french`` (Latin *behind* French does NOT flip it: "beef" stays French);
+   Latin -> ``latin``; other Germanic and anything else -> ``other``.
+3. Chain never leaves the English line and reaches Old English (or a
+   proto-Germanic ancestor) -> ``old_english``.
+
+Era of entry (century, 9..21) is a heuristic table keyed on the donor
+category and the receiving language of the borrowing step. All eras are
+approximations by design; the UI says "c. 13th century".
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from .langs import (
+    ENGLISH_LINE,
+    FAMILY_CODES,
+    FRENCH,
+    GERMANIC_OTHER,
+    GREEK,
+    IGNORED_TEMPLATES,
+    LATIN,
+    MORPHOLOGY_TEMPLATES,
+    NORSE,
+    STEP_TEMPLATES,
+    is_proto,
+)
+
+Origin = str  # "old_english" | "norse" | "french" | "latin" | "greek" | "other" | "unknown"
+
+ORIGIN_CODES: dict[str, str] = {
+    "old_english": "e",
+    "norse": "n",
+    "french": "f",
+    "latin": "l",
+    "greek": "g",
+    "other": "b",
+}
+
+
+@dataclass(frozen=True)
+class Classification:
+    origin: Origin
+    era: int  # century of entry into English, 9..21
+    confidence: str  # "high" | "low"
+    chain: tuple[str, ...]  # donor language codes, outermost first
+    method: str  # "templates" | "text" | "derived"
+
+
+@dataclass(frozen=True)
+class Step:
+    template: str
+    receiving: str
+    source: str
+
+
+def steps_from_templates(templates: list[dict[str, Any]]) -> list[Step]:
+    """Extract ordered ancestry steps from kaikki etymology_templates."""
+    steps: list[Step] = []
+    for t in templates:
+        name = t.get("name", "")
+        if name in IGNORED_TEMPLATES or name not in STEP_TEMPLATES:
+            continue
+        args = t.get("args", {})
+        receiving = str(args.get("1", "")).strip()
+        source = str(args.get("2", "")).strip()
+        if not source:
+            continue
+        steps.append(Step(template=name, receiving=receiving, source=source))
+    return steps
+
+
+def _category(code: str) -> str | None:
+    if code in NORSE:
+        return "norse"
+    if code in FRENCH:
+        return "french"
+    if code in LATIN:
+        return "latin"
+    if code in GREEK:
+        return "greek"
+    if code == "ang":
+        return "old_english"
+    return None
+
+
+_ERA_BY_DONOR_RECEIVING: dict[tuple[str, str], int] = {
+    # donor category, receiving language -> century
+    ("norse", "enm"): 10,
+    ("norse", "ang"): 10,
+    ("norse", "en"): 19,  # antiquarian borrowings: saga, ski
+    ("french", "enm"): 13,
+    ("french", "en"): 17,
+    ("latin", "enm"): 14,
+    ("latin", "en"): 16,
+    ("greek", "enm"): 14,
+    ("greek", "en"): 16,
+    ("other", "enm"): 14,
+    ("other", "en"): 17,
+}
+
+
+#: Donors that only existed in a bounded period cap the era themselves, even
+#: when the kaikki chain skips the Middle English step ("der en fro" shapes).
+_SOURCE_ERA: dict[str, int] = {
+    "xno": 12,  # Anglo-Norman: earliest post-Conquest layer
+    "roa-onf": 12,  # Old Northern French
+    "fro": 13,  # Old French: the great Middle English wave
+    "frm": 15,  # Middle French
+    "fr": 17,  # Modern French
+    "el": 19,  # Modern Greek
+}
+
+
+def _era_for(donor_cat: str, first: Step, chain: tuple[str, ...]) -> int:
+    receiving = first.receiving if first.receiving in ENGLISH_LINE else "en"
+    if receiving == "ang":
+        return 9  # anything already in Old English entered by the 9th century
+    if first.source in _SOURCE_ERA:
+        return _SOURCE_ERA[first.source]
+    return _ERA_BY_DONOR_RECEIVING.get((donor_cat, receiving), 16)
+
+
+def classify_chain(steps: list[Step]) -> Classification | None:
+    """Classify from ancestry steps alone. None if no signal."""
+    if not steps:
+        return None
+
+    donors: list[Step] = []
+    reached_ang = False
+    for s in steps:
+        if s.source in ENGLISH_LINE:
+            if s.source == "ang":
+                reached_ang = True
+            continue
+        if is_proto(s.source) or s.source in FAMILY_CODES:
+            break  # reconstructed/family-level tails are speculative
+        donors.append(s)
+
+    if not donors:
+        if reached_ang or any(
+            is_proto(s.source) and s.source.startswith(("gem", "gmw")) for s in steps
+        ):
+            return Classification("old_english", 9, "high", (), "templates")
+        return None
+
+    first = donors[0]
+    chain = tuple(d.source for d in donors)
+
+    # Dedupe consecutive same-category donors (fro,fro / la-vul,la-lat...)
+    # so the look-through window counts etymological hops, not spelling variants.
+    deduped: list[str] = []
+    for code in chain:
+        if deduped and _category(code) is not None and _category(code) == _category(deduped[-1]):
+            continue
+        deduped.append(code)
+
+    # Look-through: within the first 4 hops, the SHALLOWEST of {Greek, exotic}
+    # wins over the transmission languages. "alchemy" (Arabic before Greek) ->
+    # other; "philosophy"/"beige" (Greek first) -> greek; "beef" (Latin behind
+    # French, neither Greek nor exotic) -> falls through to the first donor.
+    for code in deduped[:4]:
+        cat = _category(code)
+        if cat == "greek":
+            return Classification("greek", _era_for("greek", first, chain), "high", chain,
+                                  "templates")
+        if cat is None and code not in GERMANIC_OTHER:
+            return Classification("other", _era_for("other", first, chain), "high", chain,
+                                  "templates")
+
+    first_cat = _category(first.source)
+    if first_cat == "norse":
+        return Classification("norse", _era_for("norse", first, chain), "high", chain, "templates")
+    if first_cat == "french":
+        return Classification(
+            "french", _era_for("french", first, chain), "high", chain, "templates"
+        )
+    if first_cat == "latin":
+        return Classification("latin", _era_for("latin", first, chain), "high", chain, "templates")
+    if first_cat == "old_english":
+        return Classification("old_english", 9, "high", chain, "templates")
+
+    # Germanic-other and anything else that slipped through
+    return Classification("other", _era_for("other", first, chain), "high", chain, "templates")
+
+
+_TEXT_PATTERNS: list[tuple[re.Pattern[str], Origin, int]] = [
+    (re.compile(r"\bOld English\b"), "old_english", 9),
+    (re.compile(r"\bOld Norse\b"), "norse", 10),
+    (re.compile(r"\bAnglo-Norman\b"), "french", 12),
+    (re.compile(r"\b(?:Old|Middle)?\s?French\b"), "french", 13),
+    (re.compile(r"\bAncient Greek\b|\bGreek\b"), "greek", 15),
+    (re.compile(r"\b(?:Medieval |Late |New |Vulgar )?Latin\b"), "latin", 15),
+]
+
+
+def classify_text(etymology_text: str) -> Classification | None:
+    """Regex fallback over prose etymology. Always low confidence."""
+    if not etymology_text:
+        return None
+    best: tuple[int, Origin, int] | None = None
+    for pat, origin, era in _TEXT_PATTERNS:
+        m = pat.search(etymology_text)
+        if m and (best is None or m.start() < best[0]):
+            best = (m.start(), origin, era)
+    if best is None:
+        m = re.search(r"[Bb]orrow(?:ed|ing) from ([A-Z][a-z]+)", etymology_text)
+        if m:
+            return Classification("other", 16, "low", (), "text")
+        return None
+    return Classification(best[1], best[2], "low", (), "text")
+
+
+def morphology_base(templates: list[dict[str, Any]]) -> str | None:
+    """For English-internal formations (suffix/prefix/compound), the base word."""
+    for t in templates:
+        name = t.get("name", "")
+        if name not in MORPHOLOGY_TEMPLATES:
+            continue
+        args = t.get("args", {})
+        if str(args.get("1", "")) != "en":
+            continue
+        for key in ("2", "3"):
+            part = str(args.get(key, "")).strip()
+            if part and not part.startswith("-") and not part.endswith("-"):
+                return part.lower()
+    return None
+
+
+def is_form_of_entry(entry: dict[str, Any]) -> bool:
+    """True when every sense is an inflected form of another lemma."""
+    senses = entry.get("senses") or []
+    if not senses:
+        return False
+    return all(("form_of" in s or "alt_of" in s) for s in senses)
+
+
+def classify_entry(entry: dict[str, Any]) -> Classification | str | None:
+    """Classify one kaikki entry.
+
+    Returns a Classification, or a base-lemma string (meaning: this word is an
+    English-internal formation on that base — resolve after the main pass), or
+    None (no etymology signal).
+    """
+    templates = entry.get("etymology_templates") or []
+    steps = steps_from_templates(templates)
+    c = classify_chain(steps)
+    if c is not None:
+        return c
+    base = morphology_base(templates)
+    if base is not None:
+        return base
+    return classify_text(entry.get("etymology_text") or "")
