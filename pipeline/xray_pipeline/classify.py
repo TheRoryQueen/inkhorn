@@ -265,6 +265,16 @@ def is_form_of_entry(entry: dict[str, Any]) -> bool:
     return all(("form_of" in s or "alt_of" in s) for s in senses)
 
 
+def form_of_base(entry: dict[str, Any]) -> str | None:
+    """The lemma an inflected-form entry points at ("has" -> "have")."""
+    for sense in entry.get("senses") or []:
+        for link in sense.get("form_of") or sense.get("alt_of") or []:
+            word = str(link.get("word", "")).strip().lower()
+            if word and " " not in word:
+                return word
+    return None
+
+
 def classify_entry(entry: dict[str, Any]) -> Classification | str | None:
     """Classify one kaikki entry.
 

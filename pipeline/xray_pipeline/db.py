@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS pending_derived (
   base TEXT NOT NULL,            -- English base word this formation builds on
   PRIMARY KEY (lemma, pos)
 );
+CREATE TABLE IF NOT EXISTS forms (
+  form TEXT PRIMARY KEY,             -- inflected surface form ("has", "mice")
+  base TEXT NOT NULL                 -- its lemma ("have", "mouse")
+);
 CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -83,6 +87,10 @@ def upsert_word(
         " VALUES(?,?,?,?,?,?,?)",
         (lemma, pos, c.origin, c.era, c.confidence, json.dumps(list(c.chain)), c.method),
     )
+
+
+def upsert_form(conn: sqlite3.Connection, form: str, base: str) -> None:
+    conn.execute("INSERT OR IGNORE INTO forms(form, base) VALUES(?, ?)", (form, base))
 
 
 def upsert_pending(conn: sqlite3.Connection, lemma: str, pos: str, base: str) -> None:

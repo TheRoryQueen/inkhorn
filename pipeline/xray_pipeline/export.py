@@ -27,8 +27,13 @@ from .classify import ORIGIN_CODES
 
 BUDGET_BYTES = 400 * 1024
 
-#: order used to break ties between conflicting POS classifications
-POS_PRIORITY = ["noun", "verb", "adj", "adv", "pron", "prep", "conj", "det", "intj", "particle"]
+#: order used to break ties between conflicting POS classifications.
+#: Function words first: in running text "a" is the article, not the letter
+#: name, and "i" is the pronoun, not the Latin letter.
+POS_PRIORITY = [
+    "article", "det", "pron", "conj", "prep", "particle",
+    "verb", "noun", "adj", "adv", "intj",
+]
 
 
 def read_frequency_lemmas(freq_path: Path, top: int) -> list[str]:
@@ -53,8 +58,8 @@ def pick_code(rows: list[tuple[str, str, int, str]]) -> str | None:
         return None
     origin_votes = Counter(origin for _, origin, _, _ in rows)
     top_origin, top_n = origin_votes.most_common(1)[0]
-    if len(origin_votes) > 1:
-        # tie or conflict between POS entries: prefer the highest-priority POS
+    if len(origin_votes) > 1 and top_n <= len(rows) / 2:
+        # no clear majority: prefer the highest-priority POS reading
         ranked = sorted(
             rows,
             key=lambda r: POS_PRIORITY.index(r[0]) if r[0] in POS_PRIORITY else 99,
@@ -71,15 +76,36 @@ def pick_code(rows: list[tuple[str, str, int, str]]) -> str | None:
     return f"{ORIGIN_CODES[top_origin]}{era:02d}" + ("a" if low else "")
 
 
+#: derivational suffixes tried when a frequency word has no entry of its own;
+#: they preserve the base word's origin ("pilgrimage" -> "pilgrim")
+DERIV_SUFFIXES = ["age", "ment", "ness", "ship", "hood", "dom", "ful", "less", "ish"]
+
+
 def build_lexicon(db_path: Path, freq_path: Path, top: int) -> dict[str, str]:
     conn = sqlite3.connect(db_path)
     lemmas = read_frequency_lemmas(freq_path, top)
     lexicon: dict[str, str] = {}
     cur = conn.cursor()
-    for lemma in lemmas:
-        rows = cur.execute(
+
+    def rows_for(lemma: str) -> list[tuple[str, str, int, str]]:
+        return cur.execute(
             "SELECT pos, origin, era, confidence FROM words WHERE lemma = ?", (lemma,)
         ).fetchall()
+
+    for lemma in lemmas:
+        rows = rows_for(lemma)
+        if not rows:
+            # inflected form? ("has" -> "have", "mice" -> "mouse")
+            form = cur.execute("SELECT base FROM forms WHERE form = ?", (lemma,)).fetchone()
+            if form is not None:
+                rows = rows_for(form[0])
+        if not rows:
+            # derivational fallback: strip one suffix, keep the base's origin
+            for suf in DERIV_SUFFIXES:
+                if lemma.endswith(suf) and len(lemma) - len(suf) >= 3:
+                    rows = rows_for(lemma[: -len(suf)])
+                    if rows:
+                        break
         code = pick_code(rows)
         if code is not None:
             lexicon[lemma] = code

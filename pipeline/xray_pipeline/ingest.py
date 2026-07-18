@@ -24,7 +24,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from . import db as dbm
-from .classify import Classification, classify_entry, is_form_of_entry
+from .classify import Classification, classify_entry, form_of_base, is_form_of_entry
 
 
 def _ssl_context() -> ssl.SSLContext:
@@ -68,9 +68,7 @@ def acceptable(entry: dict) -> bool:
     if not word or pos in SKIP_POS:
         return False
     # lexicon keys are lowercase single tokens; skip phrases and odd shapes
-    if " " in word or "/" in word:
-        return False
-    return not is_form_of_entry(entry)
+    return not (" " in word or "/" in word)
 
 
 def run(
@@ -95,8 +93,14 @@ def run(
             continue
         if not acceptable(entry):
             continue
-        stats["accepted"] += 1
         lemma = entry["word"].lower()
+        if is_form_of_entry(entry):
+            base = form_of_base(entry)
+            if base is not None and base != lemma:
+                dbm.upsert_form(conn, lemma, base)
+                stats["forms"] = stats.get("forms", 0) + 1
+            continue
+        stats["accepted"] += 1
         pos = entry["pos"]
         result = classify_entry(entry)
         if isinstance(result, Classification):
