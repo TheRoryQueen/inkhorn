@@ -1,0 +1,9 @@
+files.zip
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.venv/
+web/public/data/lexicon.json.gz
+pipeline/data/
+.DS_Store
