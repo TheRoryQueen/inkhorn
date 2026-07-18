@@ -89,7 +89,11 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
   return (
     <div className="insertion" data-view={view} data-hl={highlightOrigin ?? undefined}>
       {/* ---- left margin ---- */}
-      <aside className="margin margin-left" aria-hidden={view === "editing"}>
+      <aside
+        className="margin margin-left"
+        aria-label="Leaf notes"
+        aria-hidden={view === "editing"}
+      >
         {view === "illuminated" && (
           <button type="button" className="marginal-note" onClick={backToEdit}>
             Edit text
@@ -187,7 +191,7 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
       </div>
 
       {/* ---- right margin ---- */}
-      <aside className="margin margin-right">
+      <aside className="margin margin-right" aria-label="Reading tools">
         {view === "illuminated" && (
           <div className="margin-tools">
             <EraSlider leafRegion={leafRegionRef as RefObject<HTMLDivElement>} />

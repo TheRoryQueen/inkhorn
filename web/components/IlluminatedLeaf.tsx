@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import type { Token, WordInfo } from "@/lib/analyze";
 import { ORIGIN_META } from "@/lib/tokens";
 
@@ -21,12 +21,69 @@ interface Props {
 
 const CHUNK_SIZE = 2_500;
 
+interface ChunkData {
+  tokens: Token[];
+  /** index of the chunk's first token in the full token array */
+  start: number;
+  /** word-count offset before this chunk (for reveal stagger) */
+  startWord: number;
+}
+
+interface ChunkProps {
+  chunk: ChunkData;
+  perWord: number;
+  /** index of the open gloss if it falls inside this chunk, else -1 */
+  glossIndex: number;
+  onWord: (t: GlossTarget | null) => void;
+}
+
+/** One chunk renders once; appending later chunks never re-renders it. */
+const Chunk = memo(function Chunk({ chunk, perWord, glossIndex, onWord }: ChunkProps) {
+  let wordIdx = chunk.startWord - 1;
+  return (
+    <>
+      {chunk.tokens.map((t, j) => {
+        const i = chunk.start + j;
+        if (t.kind === "gap") {
+          return <span key={i}>{t.text}</span>;
+        }
+        wordIdx += 1;
+        const meta = ORIGIN_META[t.info.origin];
+        const open = glossIndex === i;
+        return (
+          <button
+            key={i}
+            type="button"
+            id={`w-${i}`}
+            className="w"
+            data-o={meta.key}
+            data-ab={meta.abbr}
+            aria-expanded={open}
+            style={
+              {
+                "--era": t.info.era ?? 21,
+                "--d": `${Math.round(wordIdx * perWord)}ms`,
+              } as React.CSSProperties
+            }
+            onClick={() =>
+              onWord(open ? null : { index: i, word: t.text, info: t.info })
+            }
+          >
+            {t.text}
+          </button>
+        );
+      })}
+    </>
+  );
+});
+
 /**
  * The illuminated leaf. Word spans are buttons carrying:
  *   data-o   origin key (tint + underline via CSS)
  *   --era    century (era-slider opacity is pure CSS: no re-render on slide)
  *   --d      reveal stagger delay (plays once, on mount)
- * Large texts render in chunks on idle callbacks.
+ * Large texts render chunk by chunk on idle callbacks; each chunk is a
+ * memoized component so the work stays O(n) overall.
  */
 export const IlluminatedLeaf = memo(function IlluminatedLeaf({
   tokens,
@@ -35,14 +92,31 @@ export const IlluminatedLeaf = memo(function IlluminatedLeaf({
   gloss,
   onWord,
 }: Props) {
-  const [visibleChunks, setVisibleChunks] = useState(chunked ? 1 : Number.MAX_SAFE_INTEGER);
+  const chunks = useMemo<ChunkData[]>(() => {
+    const out: ChunkData[] = [];
+    let words = 0;
+    for (let start = 0; start < tokens.length; start += CHUNK_SIZE) {
+      const slice = tokens.slice(start, start + CHUNK_SIZE);
+      out.push({ tokens: slice, start, startWord: words });
+      for (const t of slice) if (t.kind === "word") words += 1;
+    }
+    return out;
+  }, [tokens]);
+
+  const wordTotal = useMemo(
+    () => tokens.reduce((n, t) => (t.kind === "word" ? n + 1 : n), 0),
+    [tokens],
+  );
+  // Stagger budget: the whole reveal lands inside ~600ms regardless of length.
+  const perWord = wordTotal > 0 ? Math.min(600 / wordTotal, 24) : 0;
+
+  const [visibleChunks, setVisibleChunks] = useState(chunked ? 1 : chunks.length);
 
   useEffect(() => {
     if (!chunked) return;
     setVisibleChunks(1);
     let cancelled = false;
     let count = 1;
-    const total = Math.ceil(tokens.length / CHUNK_SIZE);
     const schedule = () => {
       const idle = (cb: () => void): void => {
         if (typeof requestIdleCallback === "function") {
@@ -55,59 +129,41 @@ export const IlluminatedLeaf = memo(function IlluminatedLeaf({
         if (cancelled) return;
         count += 1;
         setVisibleChunks(count);
-        if (count < total) schedule();
+        if (count < chunks.length) schedule();
       });
     };
     schedule();
     return () => {
       cancelled = true;
     };
-  }, [tokens, chunked]);
+  }, [chunks, chunked]);
 
-  const shown = chunked ? Math.min(tokens.length, visibleChunks * CHUNK_SIZE) : tokens.length;
+  const shown = Math.min(chunks.length, visibleChunks);
+  const glossIndex = gloss?.index ?? -1;
 
-  // Stagger budget: whole reveal lands inside --wash-total regardless of length.
-  const wordTotal = tokens.reduce((n, t) => (t.kind === "word" ? n + 1 : n), 0);
-  const perWord = wordTotal > 0 ? Math.min(600 / wordTotal, 24) : 0;
-
-  let wordIdx = -1;
   return (
-    <div className={`leaf leaf-lit${showLabels ? " with-labels" : ""}`} lang="en">
+    <div
+      className={`leaf leaf-lit${showLabels ? " with-labels" : ""}${chunked ? " no-wash" : ""}`}
+      lang="en"
+    >
       <p className="leaf-text">
-        {tokens.slice(0, shown).map((t, i) => {
-          if (t.kind === "gap") {
-            return <span key={i}>{t.text}</span>;
-          }
-          wordIdx += 1;
-          const meta = ORIGIN_META[t.info.origin];
-          const open = gloss?.index === i;
-          return (
-            <button
-              key={i}
-              type="button"
-              id={`w-${i}`}
-              className="w"
-              data-o={meta.key}
-              data-ab={meta.abbr}
-              aria-expanded={open}
-              style={
-                {
-                  "--era": t.info.era ?? 21,
-                  "--d": `${Math.round(wordIdx * perWord)}ms`,
-                } as React.CSSProperties
-              }
-              onClick={() =>
-                onWord(open ? null : { index: i, word: t.text, info: t.info })
-              }
-            >
-              {t.text}
-            </button>
-          );
-        })}
+        {chunks.slice(0, shown).map((chunk) => (
+          <Chunk
+            key={chunk.start}
+            chunk={chunk}
+            perWord={perWord}
+            glossIndex={
+              glossIndex >= chunk.start && glossIndex < chunk.start + chunk.tokens.length
+                ? glossIndex
+                : -1
+            }
+            onWord={onWord}
+          />
+        ))}
       </p>
-      {shown < tokens.length && (
+      {shown < chunks.length && (
         <p className="margin-count" aria-live="polite">
-          Illuminating… {Math.round((shown / tokens.length) * 100)}%
+          Illuminating… {Math.round((shown / chunks.length) * 100)}%
         </p>
       )}
     </div>

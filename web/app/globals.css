@@ -287,6 +287,12 @@ body {
   animation-delay: var(--d, 0ms);
 }
 
+/* codex-scale texts (chunked rendering) skip the wash: 100k concurrent
+   paints would freeze the leaf, and the stagger is imperceptible anyway */
+.leaf-lit.no-wash .w {
+  animation: none;
+}
+
 @keyframes wash {
   from {
     background-color: transparent;
