@@ -1,0 +1,66 @@
+/* ============================================================
+   TOKENS — the MARGINALIA working set
+   Every color, type, spacing and motion decision lives here.
+   When MARGINALIA's real token file lands, replace values in
+   this file only; nothing elsewhere hard-codes a decision.
+   Font families are bound in app/layout.tsx (next/font) and
+   exposed as --font-leaf / --font-utility; swap them there.
+   ============================================================ */
+
+:root {
+  /* -- surfaces ------------------------------------------------ */
+  --paper: #f7f3eb; /* parchment, placeholder until the real token lands */
+  --ink: #1a1714;
+  --ink-60: rgba(26, 23, 20, 0.6); /* marginal notes at rest */
+  --ink-38: rgba(26, 23, 20, 0.38); /* hairlines, ticks */
+  --ink-12: rgba(26, 23, 20, 0.12); /* faint rules */
+
+  /* -- interface accent ---------------------------------------- */
+  --madder: #a03123; /* madder red: links, active slider thumb */
+
+  /* -- origin hues: DATA layer, Okabe–Ito derived --------------- */
+  --hue-oe: #0072b2;
+  --hue-on: #56b4e9;
+  --hue-fr: #d55e00;
+  --hue-la: #e69f00;
+  --hue-gr: #009e73;
+  --hue-ot: #cc79a7;
+
+  /* ~18% tints behind full-contrast ink (ink never colored) */
+  --tint-alpha: 18%;
+  --tint-oe: color-mix(in srgb, var(--hue-oe) var(--tint-alpha), transparent);
+  --tint-on: color-mix(in srgb, var(--hue-on) var(--tint-alpha), transparent);
+  --tint-fr: color-mix(in srgb, var(--hue-fr) var(--tint-alpha), transparent);
+  --tint-la: color-mix(in srgb, var(--hue-la) var(--tint-alpha), transparent);
+  --tint-gr: color-mix(in srgb, var(--hue-gr) var(--tint-alpha), transparent);
+  --tint-ot: color-mix(in srgb, var(--hue-ot) var(--tint-alpha), transparent);
+  /* stronger tints for composition-bar hover highlight */
+  --tint-strong-alpha: 38%;
+
+  /* underline color: hue at readable strength on parchment */
+  --rule-alpha: 78%;
+
+  /* -- type ----------------------------------------------------- */
+  --font-leaf: var(--font-literata), "Iowan Old Style", Georgia, serif;
+  --font-utility: var(--font-spline-mono), ui-monospace, "SF Mono", monospace;
+  --leaf-size: clamp(1.1875rem, 1.05rem + 0.35vw, 1.3125rem); /* 19–21px */
+  --leaf-leading: 1.7;
+  --utility-size: 0.6875rem; /* 11px margins, counts, abbreviations */
+  --display-size: clamp(1.55rem, 1.2rem + 1.4vw, 2.2rem);
+
+  /* -- layout ---------------------------------------------------- */
+  --measure: 68ch; /* manuscript measure */
+  --margin-w: 13.5rem; /* live margins at ≥1024px */
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+
+  /* -- motion: ink, not energy ----------------------------------- */
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --wash-word: 260ms; /* per-word draw-on */
+  --wash-total: 600ms; /* full stagger budget (400–700ms) */
+  --era-fade: 160ms; /* era-slider opacity transition */
+  --hover-shift: 120ms;
+
+  /* -- z scale ---------------------------------------------------- */
+  --z-margin: 2;
+  --z-gloss: 10; /* word-gloss popover */
+}

@@ -2,7 +2,7 @@
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { composition, parseLexicon, tokenize } from "../lib/analyze.ts";
+import { composition, parseLexicon, tokenize } from "../lib/analyze";
 
 const lexPath = join(import.meta.dirname, "../public/data/lexicon.json.gz");
 const lexicon = parseLexicon(JSON.parse(gunzipSync(readFileSync(lexPath)).toString("utf-8")));

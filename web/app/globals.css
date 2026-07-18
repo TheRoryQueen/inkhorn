@@ -1,0 +1,608 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* ============================================================
+   The insertion space — one leaf, one act.
+   All raw values come from tokens.css.
+   ============================================================ */
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-leaf);
+  font-size: var(--leaf-size);
+  line-height: var(--leaf-leading);
+}
+
+/* visible keyboard focus, always */
+:focus-visible {
+  outline: 2px solid var(--madder);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--madder) 22%, transparent);
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.5rem, 4vh, 3.5rem) var(--gutter) 2rem;
+}
+
+/* ---- masthead: quiet, typographic ---- */
+.masthead {
+  max-width: var(--measure);
+  margin: 0 auto clamp(1.5rem, 4vh, 3rem);
+  text-align: center;
+}
+
+.masthead-title {
+  font-size: var(--display-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+.masthead-sub {
+  margin-top: 0.4rem;
+  font-style: italic;
+  font-size: 0.95em;
+  color: color-mix(in srgb, var(--ink) 78%, var(--paper));
+  text-wrap: balance;
+}
+
+/* ---- the three-column manuscript spread ---- */
+.insertion {
+  display: grid;
+  grid-template-columns:
+    minmax(var(--margin-w), 1fr)
+    minmax(0, var(--measure))
+    minmax(var(--margin-w), 1fr);
+  gap: 0 clamp(1.25rem, 3vw, 2.75rem);
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--margin-w) + 8rem);
+  margin: 0 auto;
+  flex: 1;
+}
+
+.margin {
+  position: relative;
+  z-index: var(--z-margin);
+  font-family: var(--font-utility);
+  font-size: var(--utility-size);
+}
+
+.margin-left {
+  text-align: right;
+  padding-top: 0.35rem;
+}
+
+.margin-right {
+  padding-top: 0.35rem;
+}
+
+.margin-tools {
+  position: sticky;
+  top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  align-items: flex-start;
+}
+
+/* ---- marginal notes: rest at 60% ink, darken on hover/focus,
+       hairline reaching toward their anchor ---- */
+.marginal-note {
+  font-family: var(--font-utility);
+  font-size: var(--utility-size);
+  letter-spacing: 0.04em;
+  color: var(--ink-60);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  transition: color var(--hover-shift) ease-out;
+}
+
+.marginal-note:hover,
+.marginal-note:focus-visible {
+  color: var(--ink);
+}
+
+.margin-left .marginal-note::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.5rem);
+  width: 1.25rem;
+  border-top: 1px solid transparent;
+  transition: border-color var(--hover-shift) ease-out;
+}
+
+.margin-left .marginal-note:hover::after,
+.margin-left .marginal-note:focus-visible::after {
+  border-top-color: var(--ink-38);
+}
+
+/* ---- the leaf ---- */
+.leaf-column {
+  min-width: 0;
+}
+
+.leaf {
+  position: relative;
+}
+
+.leaf-textarea {
+  display: block;
+  width: 100%;
+  min-height: min(52vh, 26rem);
+  background: transparent;
+  border: 1px solid var(--ink-12);
+  padding: clamp(1rem, 3vw, 1.75rem);
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  resize: vertical;
+  transition: border-color var(--hover-shift) ease-out;
+}
+
+.leaf-textarea:hover {
+  border-color: var(--ink-38);
+}
+
+.leaf-textarea:focus-visible {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.leaf-textarea::placeholder {
+  color: color-mix(in srgb, var(--ink) 62%, var(--paper));
+  font-style: italic;
+}
+
+.leaf-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.margin-count {
+  font-family: var(--font-utility);
+  font-size: var(--utility-size);
+  letter-spacing: 0.04em;
+  color: var(--ink-60);
+  font-variant-numeric: tabular-nums;
+}
+
+.margin-warn {
+  font-family: var(--font-utility);
+  font-size: var(--utility-size);
+  color: var(--madder);
+}
+
+/* ---- the page's one paper button ---- */
+.paper-button {
+  font-family: var(--font-leaf);
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 0.45em 1.3em;
+  cursor: pointer;
+  transition:
+    transform var(--hover-shift) ease-out,
+    box-shadow var(--hover-shift) ease-out;
+}
+
+.paper-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.paper-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.paper-button:disabled {
+  color: var(--ink-38);
+  border-color: var(--ink-38);
+  cursor: default;
+}
+
+.specimens {
+  margin-top: 1.4rem;
+  text-align: center;
+  color: var(--ink-38);
+}
+
+/* ---- the illuminated leaf ---- */
+.leaf-region {
+  position: relative;
+  --max-era: 21;
+}
+
+.leaf-lit {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--ink-12);
+}
+
+.leaf-text {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+/* word spans: soft tint + origin underline (dual encoding), ink stays ink */
+.w {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0 1px;
+  margin: 0 -1px;
+  border-radius: 2px;
+  cursor: pointer;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  /* era slider: pure CSS opacity, one var write per tick, zero re-render */
+  opacity: clamp(0.08, calc(var(--max-era) - var(--era) + 1), 1);
+  transition: opacity var(--era-fade) ease-out;
+}
+
+.w[data-o="e"] { background-color: var(--tint-oe); text-decoration-color: color-mix(in srgb, var(--hue-oe) var(--rule-alpha), transparent); text-decoration-style: solid; }
+.w[data-o="n"] { background-color: var(--tint-on); text-decoration-color: color-mix(in srgb, var(--hue-on) var(--rule-alpha), transparent); text-decoration-style: dotted; }
+.w[data-o="f"] { background-color: var(--tint-fr); text-decoration-color: color-mix(in srgb, var(--hue-fr) var(--rule-alpha), transparent); text-decoration-style: solid; text-decoration-thickness: 2px; }
+.w[data-o="l"] { background-color: var(--tint-la); text-decoration-color: color-mix(in srgb, var(--hue-la) var(--rule-alpha), transparent); text-decoration-style: double; }
+.w[data-o="g"] { background-color: var(--tint-gr); text-decoration-color: color-mix(in srgb, var(--hue-gr) var(--rule-alpha), transparent); text-decoration-style: wavy; }
+.w[data-o="b"] { background-color: var(--tint-ot); text-decoration-color: color-mix(in srgb, var(--hue-ot) var(--rule-alpha), transparent); text-decoration-style: dashed; }
+.w[data-o="u"] { background: none; text-decoration: none; }
+
+/* the illumination reveal: pigment washes in, ink never moves.
+   Animates background/underline color only — never opacity, so it cannot
+   fight the era slider. Plays once, on mount. */
+.leaf-lit .w {
+  animation: wash var(--wash-word) var(--ease-settle) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes wash {
+  from {
+    background-color: transparent;
+    text-decoration-color: transparent;
+  }
+}
+
+/* labels toggle: small-caps origin abbreviations, zero re-render */
+.with-labels .w:not([data-ab=""])::after {
+  content: attr(data-ab);
+  font-family: var(--font-utility);
+  font-size: 0.55em;
+  letter-spacing: 0.08em;
+  vertical-align: 0.35em;
+  margin-left: 0.18em;
+  color: color-mix(in srgb, var(--ink) 72%, var(--paper));
+}
+
+/* composition-bar hover: those words come forward, the rest recede in
+   saturation (filter, not opacity — the era math stays untouched) */
+.insertion[data-hl] .w {
+  filter: saturate(0.15) contrast(0.92);
+}
+
+.insertion[data-hl="e"] .w[data-o="e"],
+.insertion[data-hl="n"] .w[data-o="n"],
+.insertion[data-hl="f"] .w[data-o="f"],
+.insertion[data-hl="l"] .w[data-o="l"],
+.insertion[data-hl="g"] .w[data-o="g"],
+.insertion[data-hl="b"] .w[data-o="b"] {
+  filter: none;
+}
+
+.insertion[data-hl="e"] .w[data-o="e"] { background-color: color-mix(in srgb, var(--hue-oe) var(--tint-strong-alpha), transparent); }
+.insertion[data-hl="n"] .w[data-o="n"] { background-color: color-mix(in srgb, var(--hue-on) var(--tint-strong-alpha), transparent); }
+.insertion[data-hl="f"] .w[data-o="f"] { background-color: color-mix(in srgb, var(--hue-fr) var(--tint-strong-alpha), transparent); }
+.insertion[data-hl="l"] .w[data-o="l"] { background-color: color-mix(in srgb, var(--hue-la) var(--tint-strong-alpha), transparent); }
+.insertion[data-hl="g"] .w[data-o="g"] { background-color: color-mix(in srgb, var(--hue-gr) var(--tint-strong-alpha), transparent); }
+.insertion[data-hl="b"] .w[data-o="b"] { background-color: color-mix(in srgb, var(--hue-ot) var(--tint-strong-alpha), transparent); }
+
+/* ---- composition bar ---- */
+.composition {
+  margin: 0 0 1.1rem;
+}
+
+.composition-strip {
+  display: flex;
+  height: 0.85rem;
+  gap: 1px;
+}
+
+.composition-seg {
+  min-width: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+
+.composition-seg[data-o="e"] { background: color-mix(in srgb, var(--hue-oe) 42%, var(--paper)); }
+.composition-seg[data-o="n"] { background: color-mix(in srgb, var(--hue-on) 42%, var(--paper)); }
+.composition-seg[data-o="f"] { background: color-mix(in srgb, var(--hue-fr) 42%, var(--paper)); }
+.composition-seg[data-o="l"] { background: color-mix(in srgb, var(--hue-la) 42%, var(--paper)); }
+.composition-seg[data-o="g"] { background: color-mix(in srgb, var(--hue-gr) 42%, var(--paper)); }
+.composition-seg[data-o="b"] { background: color-mix(in srgb, var(--hue-ot) 42%, var(--paper)); }
+.composition-seg[data-o="u"] { background: var(--ink-12); }
+
+.composition-pct {
+  font-family: var(--font-utility);
+  font-size: 0.625rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.composition-legend {
+  margin-top: 0.45rem;
+  font-family: var(--font-utility);
+  font-size: var(--utility-size);
+  letter-spacing: 0.03em;
+  color: var(--ink-60);
+  line-height: 1.9;
+}
+
+.legend-item {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: default;
+  transition: color var(--hover-shift) ease-out;
+}
+
+.legend-item:hover,
+.legend-item:focus-visible,
+.legend-item.is-active {
+  color: var(--ink);
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.35em;
+  vertical-align: baseline;
+}
+
+.legend-swatch[data-o="e"] { background: var(--hue-oe); }
+.legend-swatch[data-o="n"] { background: var(--hue-on); }
+.legend-swatch[data-o="f"] { background: var(--hue-fr); }
+.legend-swatch[data-o="l"] { background: var(--hue-la); }
+.legend-swatch[data-o="g"] { background: var(--hue-gr); }
+.legend-swatch[data-o="b"] { background: var(--hue-ot); }
+.legend-swatch[data-o="u"] { background: var(--ink-38); }
+
+/* ---- era slider: vertical, quiet, in the right margin ---- */
+.era-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 11rem;
+}
+
+.era-label {
+  cursor: default;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.era-track {
+  display: flex;
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+.era-slider input[type="range"] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 11rem;
+  width: 1.1rem;
+  margin: 0;
+  accent-color: var(--madder);
+  cursor: pointer;
+}
+
+.era-ticks {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  font-family: var(--font-utility);
+  font-size: 0.625rem;
+  color: var(--ink-60);
+  font-variant-numeric: tabular-nums;
+  padding: 0.15rem 0;
+}
+
+.era-readout {
+  font-family: var(--font-utility);
+  font-size: var(--utility-size);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.labels-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  cursor: pointer;
+}
+
+.labels-toggle input {
+  accent-color: var(--madder);
+  width: 0.85rem;
+  height: 0.85rem;
+  cursor: pointer;
+}
+
+/* ---- word gloss: a footnote in the margin of the moment ---- */
+.word-gloss {
+  position: absolute;
+  z-index: var(--z-gloss);
+  visibility: hidden;
+  max-width: 17rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 0.6rem 0.8rem 0.65rem;
+  box-shadow: 2px 2px 0 var(--ink-12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.gloss-word {
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.gloss-word::before {
+  content: "† ";
+  font-style: normal;
+  color: var(--madder);
+}
+
+.gloss-line {
+  font-family: var(--font-utility);
+  font-size: var(--utility-size);
+  letter-spacing: 0.03em;
+  color: color-mix(in srgb, var(--ink) 82%, var(--paper));
+}
+
+.gloss-uncertain {
+  font-style: italic;
+  color: var(--madder);
+}
+
+/* ---- colophon ---- */
+.colophon {
+  max-width: var(--measure);
+  margin: clamp(2rem, 6vh, 4rem) auto 0;
+  font-family: var(--font-utility);
+  font-size: var(--utility-size);
+  letter-spacing: 0.03em;
+  line-height: 1.8;
+  color: color-mix(in srgb, var(--ink) 72%, var(--paper));
+  text-align: center;
+}
+
+.colophon a,
+.masthead a {
+  color: var(--madder);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.colophon a:hover,
+.colophon a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+/* ============================================================
+   Responsive: 768–1023 marginalia inline; <768 stacked, slider horizontal
+   ============================================================ */
+@media (max-width: 1023px) {
+  .insertion {
+    grid-template-columns: minmax(0, var(--measure));
+    justify-content: center;
+  }
+
+  .margin {
+    padding: 0;
+  }
+
+  .margin-left {
+    text-align: left;
+    order: -1;
+    margin-bottom: 0.5rem;
+  }
+
+  .margin-left .marginal-note::after {
+    display: none;
+  }
+
+  .margin-right {
+    margin-top: 1.25rem;
+  }
+
+  .margin-tools {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 1.5rem 2.5rem;
+    align-items: flex-end;
+  }
+
+  .era-slider {
+    max-width: none;
+  }
+
+  .era-track {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .era-slider input[type="range"] {
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    width: min(22rem, 100%);
+    height: 1.1rem;
+  }
+
+  .era-ticks {
+    flex-direction: row;
+    width: min(22rem, 100%);
+    padding: 0;
+  }
+}
+
+/* ============================================================
+   Reduced motion: instant state, nothing above 80 ms
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .leaf-lit .w {
+    animation: none;
+  }
+
+  .leaf-lit {
+    animation: leaf-fade 140ms ease-out both;
+  }
+
+  .w,
+  .marginal-note,
+  .paper-button,
+  .leaf-textarea,
+  .legend-item {
+    transition-duration: 60ms;
+  }
+
+  .paper-button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+@keyframes leaf-fade {
+  from {
+    opacity: 0;
+  }
+}
