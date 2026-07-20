@@ -110,7 +110,7 @@ export function EraSlider({ leafRegion }: { leafRegion: RefObject<HTMLDivElement
         type="button"
         className="marginal-note era-play"
         onClick={togglePlay}
-        aria-label={playing ? "Pause the centuries" : "Play through the centuries"}
+        aria-label={playing ? "Pause" : "Play the centuries"}
       >
         {playing ? "❚❚ Pause" : "▷ Play the centuries"}
       </button>

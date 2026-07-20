@@ -1,5 +1,13 @@
 # AUDIT.md — hardening pass, v1
 
+> **Round 3 addendum (2026-07-19).** Share links (#t= fragment, zero-server),
+> og:image + Twitter card, print stylesheet (labels forced on), specimen
+> comparison rows, era Play control, proper-name category, attestation-date
+> eras (download → 20th c.). Lighthouse accessibility: **100 mobile, 100
+> desktop** (label-in-name advisory fixed). Dark-mode contrast now in the
+> automated audit: all 20 dark surfaces pass, range 4.71–10.78 : 1. axe still
+> 0 violations; keyboard 13/13; 95 web + 107 pipeline tests green.
+
 > **Round 2 addendum (Inkhorn update).** Re-run after the rebrand, gloss bar,
 > dark mode, action buttons, and mobile pass: axe still **0 violations** in both
 > states (light; dark shares the same DOM), keyboard walkthrough **13/13**

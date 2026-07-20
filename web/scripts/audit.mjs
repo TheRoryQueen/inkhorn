@@ -148,6 +148,30 @@ results.contrast = await page.evaluate(() => {
     out.push({ surface: `${v} on paper`, ratio: +ratio(resolved(v), paper).toFixed(2) });
   }
   el.remove();
+
+  // ---- night leaf: dark tokens (values from app/tokens.css) ----
+  const dPaper = [26, 22, 19]; // #1a1613
+  const dInk = [236, 229, 216]; // #ece5d8
+  const dMadder = [224, 112, 95]; // #e0705f
+  for (const [k, h] of Object.entries(hues)) {
+    out.push({
+      surface: `dark: ink on 30% ${k} tint`,
+      ratio: +ratio(dInk, mix(h, 0.3, dPaper)).toFixed(2),
+    });
+    out.push({
+      surface: `dark: ink on 52% ${k} highlight`,
+      ratio: +ratio(dInk, mix(h, 0.52, dPaper)).toFixed(2),
+    });
+    out.push({
+      surface: `dark: ink on 42% ${k} strip`,
+      ratio: +ratio(dInk, mix(h, 0.42, dPaper)).toFixed(2),
+    });
+  }
+  out.push({ surface: "dark: madder on paper", ratio: +ratio(dMadder, dPaper).toFixed(2) });
+  out.push({
+    surface: "dark: ink-60 on paper",
+    ratio: +ratio(mix(dInk, 0.66, dPaper), dPaper).toFixed(2),
+  });
   return out;
 });
 

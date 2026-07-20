@@ -32,7 +32,7 @@ export function ThemeToggle() {
         document.documentElement.dataset.theme = next;
         setResolved(next);
       }}
-      aria-label={`Switch to ${next} mode`}
+      aria-label={`${resolved === "dark" ? "Day leaf" : "Night leaf"} — switch to ${next} mode`}
     >
       {resolved === "dark" ? "Day leaf" : "Night leaf"}
     </button>
