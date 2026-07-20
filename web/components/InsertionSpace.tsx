@@ -20,8 +20,8 @@ import {
 import { useLexicon } from "@/lib/useLexicon";
 import { CompositionBar } from "./CompositionBar";
 import { EraSlider, MAX_CENTURY } from "./EraSlider";
-import { GlossBar } from "./GlossBar";
 import { IlluminatedLeaf, type GlossTarget } from "./IlluminatedLeaf";
+import { WordGloss } from "./WordGloss";
 
 export interface Specimen {
   slug: string;
@@ -96,7 +96,7 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
       className="insertion"
       data-view={view}
       data-hl={highlightOrigin ?? undefined}
-      data-gloss-open={gloss ? "" : undefined}
+      
     >
       {/* ---- left margin (breathing room; actions live below the leaf) ---- */}
       <aside className="margin margin-left" aria-hidden="true" />
@@ -180,6 +180,13 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
                   onWord={setGloss}
                 />
               )}
+              {gloss && (
+                <WordGloss
+                  target={gloss}
+                  container={leafRegionRef as RefObject<HTMLDivElement>}
+                  onClose={() => setGloss(null)}
+                />
+              )}
             </div>
             <div className="leaf-actions">
               <button type="button" className="paper-button paper-button-quiet" onClick={backToEdit}>
@@ -189,7 +196,6 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
                 New leaf
               </button>
             </div>
-            {gloss && <GlossBar target={gloss} onClose={() => setGloss(null)} />}
           </>
         )}
       </div>

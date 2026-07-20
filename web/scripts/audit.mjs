@@ -38,14 +38,14 @@ const firstWord = page.locator("button.w").first();
 await firstWord.focus();
 await page.keyboard.press("Enter");
 await page.waitForTimeout(200);
-kb("Enter opens gloss", (await page.locator(".gloss-bar").count()) === 1);
+kb("Enter opens gloss", (await page.locator(".word-gloss").count()) === 1);
 kb(
   "aria-expanded set",
   (await firstWord.getAttribute("aria-expanded")) === "true",
 );
 await page.keyboard.press("Escape");
 await page.waitForTimeout(200);
-kb("Esc closes gloss", (await page.locator(".gloss-bar").count()) === 0);
+kb("Esc closes gloss", (await page.locator(".word-gloss").count()) === 0);
 kb(
   "focus returns to word",
   await page.evaluate(() => document.activeElement?.id === "w-0"),
@@ -56,7 +56,7 @@ kb(
 await firstWord.click();
 await page.locator("button.w").nth(3).click();
 await page.waitForTimeout(150);
-kb("one gloss at a time", (await page.locator(".gloss-bar").count()) === 1);
+kb("one gloss at a time", (await page.locator(".word-gloss").count()) === 1);
 await page.keyboard.press("Escape");
 
 // slider: real range, arrows work, aria-valuetext

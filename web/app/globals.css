@@ -105,10 +105,6 @@ body {
   }
 }
 
-/* room to scroll the last lines clear of the footnote bar */
-.insertion[data-gloss-open] {
-  padding-bottom: 5rem;
-}
 
 .margin-right {
   padding-top: 0.35rem;
@@ -558,61 +554,25 @@ body {
   cursor: pointer;
 }
 
-/* ---- word gloss: a footnote bar at the foot of the page ---- */
-.gloss-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+/* ---- word gloss: a marginal gloss anchored to its word ---- */
+.word-gloss {
+  position: absolute;
   z-index: var(--z-gloss);
+  visibility: hidden;
+  max-width: 17rem;
   background: var(--paper);
-  border-top: 1px solid var(--ink);
-  box-shadow: 0 -2px 0 var(--ink-12);
-  padding: 0.65rem var(--gutter) calc(0.7rem + env(safe-area-inset-bottom, 0px));
-  animation: gloss-rise 180ms var(--ease-settle) both;
-}
-
-@keyframes gloss-rise {
-  from {
-    transform: translateY(0.4rem);
-    opacity: 0;
-  }
-}
-
-.gloss-bar-inner {
-  max-width: var(--measure);
-  margin: 0 auto;
+  border: 1px solid var(--ink);
+  padding: 0.6rem 0.8rem 0.65rem;
+  box-shadow: 2px 2px 0 var(--ink-12);
   display: flex;
-  align-items: baseline;
-  gap: 0.4rem 0.9rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.2rem;
+  animation: gloss-settle 140ms var(--ease-settle) both;
 }
 
-@media (max-width: 640px) {
-  .gloss-bar {
-    padding-top: 0.55rem;
-  }
-
-  .gloss-bar-inner {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 0.3rem 0.75rem;
-  }
-
-  .gloss-word {
-    grid-column: 1;
-  }
-
-  .gloss-actions {
-    grid-column: 2;
-    grid-row: 1;
-    margin-left: 0;
-  }
-
-  .gloss-line {
-    grid-column: 1 / -1;
-    line-height: 1.6;
+@keyframes gloss-settle {
+  from {
+    opacity: 0;
   }
 }
 
@@ -659,14 +619,8 @@ body {
   color: var(--madder);
 }
 
-.gloss-actions {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
 .gloss-wiki {
+  margin-top: 0.25rem;
   font-family: var(--font-utility);
   font-size: var(--utility-size);
   letter-spacing: 0.04em;
@@ -680,22 +634,6 @@ body {
 .gloss-wiki:hover,
 .gloss-wiki:focus-visible {
   text-decoration-thickness: 2px;
-}
-
-.gloss-close {
-  font-family: var(--font-leaf);
-  font-size: 1.1rem;
-  line-height: 1;
-  color: var(--ink-60);
-  background: none;
-  border: none;
-  padding: 0.1rem 0.35rem;
-  cursor: pointer;
-}
-
-.gloss-close:hover,
-.gloss-close:focus-visible {
-  color: var(--ink);
 }
 
 /* ---- colophon ---- */
@@ -790,7 +728,7 @@ body {
     animation: none;
   }
 
-  .gloss-bar {
+  .word-gloss {
     animation: none;
   }
 
