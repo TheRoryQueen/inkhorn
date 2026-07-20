@@ -16,6 +16,7 @@ export type Origin =
   | "latin"
   | "greek"
   | "other"
+  | "proper"
   | "unknown";
 
 export interface WordInfo {
@@ -63,17 +64,39 @@ const UNKNOWN: WordInfo = { origin: "unknown", era: null, lowConfidence: false }
  */
 const TOKEN_RE = /\p{L}+(?:[’'-]\p{L}+)*|[^\p{L}]+/guy;
 
-/** Single regex pass; concatenation of token texts === input. */
+const PROPER: WordInfo = { origin: "proper", era: null, lowConfidence: false };
+
+const SENTENCE_BOUNDARY = /[.!?…\n]/;
+
+/** Single regex pass; concatenation of token texts === input.
+ *
+ * Proper-name heuristic: a capitalized word that is NOT sentence-initial and
+ * has no lexicon entry is a proper name, not an unknown ("England",
+ * "Zephyrus"). Capitalized words WITH entries keep their etymology ("March",
+ * "April" — the months have stories worth telling).
+ */
 export function tokenize(text: string, lexicon: Lexicon): Token[] {
   const tokens: Token[] = [];
   TOKEN_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
+  let sentenceStart = true; // the first word of the text starts a sentence
   while ((m = TOKEN_RE.exec(text)) !== null) {
     const t = m[0];
     if (/\p{L}/u.test(t[0])) {
-      tokens.push({ kind: "word", text: t, info: resolve(t, lexicon) });
+      let info = resolve(t, lexicon);
+      if (
+        info.origin === "unknown" &&
+        !sentenceStart &&
+        t[0] === t[0].toUpperCase() &&
+        t[0] !== t[0].toLowerCase()
+      ) {
+        info = PROPER;
+      }
+      tokens.push({ kind: "word", text: t, info });
+      sentenceStart = false;
     } else {
       tokens.push({ kind: "gap", text: t });
+      if (SENTENCE_BOUNDARY.test(t)) sentenceStart = true;
     }
   }
   return tokens;
@@ -161,6 +184,7 @@ export function composition(tokens: readonly Token[]): Composition {
     latin: 0,
     greek: 0,
     other: 0,
+    proper: 0,
     unknown: 0,
   };
   let totalWords = 0;

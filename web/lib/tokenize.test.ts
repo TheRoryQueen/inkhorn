@@ -220,3 +220,40 @@ describe("parseLexicon", () => {
     expect(t).toMatchObject({ kind: "word", info: { origin: "old_english" } });
   });
 });
+
+describe("proper-name heuristic", () => {
+  const lex = new Map([
+    ["king", "e09"],
+    ["march", "f15"],
+    ["the", "e09"],
+    ["to", "e09"],
+  ]);
+  const wordInfo = (text: string, word: string) => {
+    const t = tokenize(text, lex).find((x) => x.kind === "word" && x.text === word);
+    return t && t.kind === "word" ? t.info.origin : undefined;
+  };
+
+  it("mid-sentence capitalized unknown -> proper", () => {
+    expect(wordInfo("the king went to Canterbury", "Canterbury")).toBe("proper");
+  });
+
+  it("sentence-initial capitalized unknown stays unknown", () => {
+    expect(wordInfo("Canterbury is far.", "Canterbury")).toBe("unknown");
+  });
+
+  it("after a period, capitalized unknown stays unknown", () => {
+    expect(wordInfo("the end. Canterbury next", "Canterbury")).toBe("unknown");
+  });
+
+  it("after a newline, capitalized unknown stays unknown", () => {
+    expect(wordInfo("the end\nCanterbury next", "Canterbury")).toBe("unknown");
+  });
+
+  it("capitalized word WITH a lexicon entry keeps its etymology", () => {
+    expect(wordInfo("the drought of March has", "March")).toBe("french");
+  });
+
+  it("lowercase unknowns stay unknown", () => {
+    expect(wordInfo("the zorbly king", "zorbly")).toBe("unknown");
+  });
+});

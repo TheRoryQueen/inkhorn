@@ -24,7 +24,13 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from . import db as dbm
-from .classify import Classification, classify_entry, form_of_base, is_form_of_entry
+from .classify import (
+    Classification,
+    attestation_era,
+    classify_entry,
+    form_of_base,
+    is_form_of_entry,
+)
 
 
 def _ssl_context() -> ssl.SSLContext:
@@ -107,7 +113,10 @@ def run(
             dbm.upsert_word(conn, lemma, pos, result)
             stats["classified"] += 1
         elif isinstance(result, str) and result != lemma:  # self-reference never resolves
-            dbm.upsert_pending(conn, lemma, pos, result)
+            # an attested date beats the base word's inherited era
+            # ("download" is down+load, but first appears c. 1962)
+            era_hint = attestation_era(entry.get("etymology_text") or "")
+            dbm.upsert_pending(conn, lemma, pos, result, era_hint)
             stats["pending"] += 1
         else:
             stats["no_signal"] += 1

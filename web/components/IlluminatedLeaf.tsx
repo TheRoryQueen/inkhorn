@@ -61,7 +61,8 @@ const Chunk = memo(function Chunk({ chunk, perWord, glossIndex, onWord }: ChunkP
             aria-expanded={open}
             style={
               {
-                "--era": t.info.era ?? 21,
+                // proper names never era-fade; unknowns fade as "not known by X"
+                "--era": t.info.origin === "proper" ? 9 : (t.info.era ?? 21),
                 "--d": `${Math.round(wordIdx * perWord)}ms`,
               } as React.CSSProperties
             }

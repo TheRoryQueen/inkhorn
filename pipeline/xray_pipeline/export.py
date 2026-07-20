@@ -35,6 +35,9 @@ POS_PRIORITY = [
     "verb", "noun", "adj", "adv", "intj",
 ]
 
+#: POS whose reading dominates running text when origins conflict
+FUNCTION_POS = frozenset({"article", "det", "pron", "conj", "prep", "particle"})
+
 
 def read_frequency_lemmas(freq_path: Path, top: int) -> list[str]:
     """Frequency list: one `word count` (or bare word) per line, ranked."""
@@ -59,12 +62,17 @@ def pick_code(rows: list[tuple[str, str, int, str]]) -> str | None:
     origin_votes = Counter(origin for _, origin, _, _ in rows)
     top_origin, top_n = origin_votes.most_common(1)[0]
     if len(origin_votes) > 1 and top_n <= len(rows) / 2:
-        # no clear majority: prefer the highest-priority POS reading
-        ranked = sorted(
-            rows,
-            key=lambda r: POS_PRIORITY.index(r[0]) if r[0] in POS_PRIORITY else 99,
-        )
-        top_origin = ranked[0][1]
+        # no clear majority: a function-word reading dominates running text
+        # ("a" the article, "i" the pronoun); otherwise the EARLIEST era wins —
+        # Wiktionary lists the primary (older) etymology first, so the older
+        # homograph is the word people actually write ("root" noun over the
+        # later French verb).
+        func_rows = [r for r in rows if r[0] in FUNCTION_POS]
+        if func_rows:
+            ranked = sorted(func_rows, key=lambda r: POS_PRIORITY.index(r[0]))
+            top_origin = ranked[0][1]
+        else:
+            top_origin = min(rows, key=lambda r: r[2])[1]
     eras = [era for _, origin, era, _ in rows if origin == top_origin]
     era = min(eras)  # earliest attested entry for that origin
     confs = [c for _, origin, _, c in rows if origin == top_origin]

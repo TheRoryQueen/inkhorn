@@ -268,12 +268,15 @@ def classify_text(etymology_text: str) -> Classification | None:
         m = pat.search(etymology_text)
         if m and (best is None or m.start() < best[0]):
             best = (m.start(), origin, era)
+    att = attestation_era(etymology_text)
     if best is None:
         m = re.search(r"[Bb]orrow(?:ed|ing) from ([A-Z][a-z]+)", etymology_text)
         if m:
-            return Classification("other", 16, "low", (), "text")
+            return Classification("other", att or 16, "low", (), "text")
         return None
-    return Classification(best[1], best[2], "low", (), "text")
+    # a later attested date beats the per-language default era
+    era = att if att is not None and att > best[2] else best[2]
+    return Classification(best[1], era, "low", (), "text")
 
 
 def _clean_part(raw: str) -> str:
@@ -317,6 +320,37 @@ def morphology_base(templates: list[dict[str, Any]]) -> str | None:
                 # the origin
                 return part.split()[0].lower()
     return None
+
+
+#: attestation phrasings; a date within ~40 chars after the anchor counts.
+#: Anchored deliberately — "in 1066 the Normans invaded" must NOT match.
+_ATTEST_RE = re.compile(
+    r"(?:[Ff]irst\s+(?:attested|recorded|used|appears?|appeared|appearing|known\s+use[d]?)"
+    r"|[Aa]ttested\s+(?:since|from|in|by|as\s+early\s+as)"
+    r"|[Cc]oined(?:\s+by\s+[^.;]{0,60}?)?\s+in"
+    r"|[Ii]n\s+use\s+(?:since|from)"
+    r"|[Dd]at(?:es|ing)\s+(?:from|to))"
+    r"(?:(?:c|ca)\.\s*|[^.;]){0,40}?"  # gap may contain "c." (circa) but no clause break
+    r"(?:(?P<year>1\d{3}|20[0-2]\d)(?:s)?"
+    r"|the\s+(?P<century>\d{1,2})(?:st|nd|rd|th)\s+century)"
+)
+
+
+def attestation_era(etymology_text: str) -> int | None:
+    """Earliest attested century (9..21) from prose like
+    "Verbal form first appears c. 1962" or "Attested since the 16th century".
+    None when no anchored attestation date is present.
+    """
+    eras: list[int] = []
+    for m in _ATTEST_RE.finditer(etymology_text or ""):
+        if m.group("year"):
+            eras.append(int(m.group("year")) // 100 + 1)
+        elif m.group("century"):
+            eras.append(int(m.group("century")))
+    if not eras:
+        return None
+    era = min(eras)
+    return era if 9 <= era <= 21 else max(9, min(21, era))
 
 
 _TEXT_BASE_RE = re.compile(

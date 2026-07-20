@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS pending_derived (
   lemma TEXT NOT NULL,
   pos TEXT NOT NULL,
   base TEXT NOT NULL,            -- English base word this formation builds on
+  era INTEGER,                   -- attested era override (NULL = inherit base's)
   PRIMARY KEY (lemma, pos)
 );
 CREATE TABLE IF NOT EXISTS forms (
@@ -93,11 +94,13 @@ def upsert_form(conn: sqlite3.Connection, form: str, base: str) -> None:
     conn.execute("INSERT OR IGNORE INTO forms(form, base) VALUES(?, ?)", (form, base))
 
 
-def upsert_pending(conn: sqlite3.Connection, lemma: str, pos: str, base: str) -> None:
+def upsert_pending(
+    conn: sqlite3.Connection, lemma: str, pos: str, base: str, era: int | None = None
+) -> None:
     # first etymology wins, matching upsert_word's policy
     conn.execute(
-        "INSERT OR IGNORE INTO pending_derived(lemma, pos, base) VALUES(?,?,?)",
-        (lemma, pos, base),
+        "INSERT OR IGNORE INTO pending_derived(lemma, pos, base, era) VALUES(?,?,?,?)",
+        (lemma, pos, base, era),
     )
 
 
@@ -111,7 +114,7 @@ def resolve_pending(conn: sqlite3.Connection, max_hops: int = 3) -> int:
     for _ in range(max_hops):
         rows = conn.execute(
             """
-            SELECT p.lemma, p.pos, w.origin, w.era, w.confidence, w.chain
+            SELECT p.lemma, p.pos, w.origin, COALESCE(p.era, w.era), w.confidence, w.chain
             FROM pending_derived p
             JOIN words w ON w.lemma = p.base
             WHERE w.era = (SELECT MIN(era) FROM words w2 WHERE w2.lemma = p.base)

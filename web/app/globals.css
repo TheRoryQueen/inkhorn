@@ -326,7 +326,8 @@ body {
 .w[data-o="l"] { background-color: var(--tint-la); text-decoration-color: color-mix(in srgb, var(--hue-la) var(--rule-alpha), transparent); text-decoration-style: double; }
 .w[data-o="g"] { background-color: var(--tint-gr); text-decoration-color: color-mix(in srgb, var(--hue-gr) var(--rule-alpha), transparent); text-decoration-style: wavy; }
 .w[data-o="b"] { background-color: var(--tint-ot); text-decoration-color: color-mix(in srgb, var(--hue-ot) var(--rule-alpha), transparent); text-decoration-style: dashed; }
-.w[data-o="u"] { background: none; text-decoration: none; }
+.w[data-o="u"],
+.w[data-o="p"] { background: none; text-decoration: none; }
 
 /* the illumination reveal: pigment washes in, ink never moves.
    Animates background/underline color only — never opacity, so it cannot
@@ -407,6 +408,7 @@ body {
 .composition-seg[data-o="l"] { background: color-mix(in srgb, var(--hue-la) 42%, var(--paper)); }
 .composition-seg[data-o="g"] { background: color-mix(in srgb, var(--hue-gr) 42%, var(--paper)); }
 .composition-seg[data-o="b"] { background: color-mix(in srgb, var(--hue-ot) 42%, var(--paper)); }
+.composition-seg[data-o="p"] { background: color-mix(in srgb, var(--ink) 22%, var(--paper)); }
 .composition-seg[data-o="u"] { background: var(--ink-12); }
 
 .composition-pct {
@@ -415,6 +417,45 @@ body {
   letter-spacing: 0.03em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+}
+
+/* quiet reference rows: the specimens' make-ups for comparison */
+.compare-rows {
+  margin: 0.55rem 0 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.compare-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 11rem) 1fr;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.compare-label {
+  font-family: var(--font-utility);
+  font-size: 0.625rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-60);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composition-strip.is-mini {
+  height: 0.4rem;
+  opacity: 0.85;
+}
+
+.composition-strip.is-mini .composition-seg {
+  min-width: 1px;
+}
+
+.era-play {
+  letter-spacing: 0.05em;
 }
 
 .composition-legend {
@@ -457,6 +498,7 @@ body {
 .legend-swatch[data-o="l"] { background: var(--hue-la); }
 .legend-swatch[data-o="g"] { background: var(--hue-gr); }
 .legend-swatch[data-o="b"] { background: var(--hue-ot); }
+.legend-swatch[data-o="p"] { background: color-mix(in srgb, var(--ink) 55%, var(--paper)); }
 .legend-swatch[data-o="u"] { background: var(--ink-38); }
 
 /* ---- era slider: vertical, quiet, in the right margin ---- */
@@ -604,7 +646,8 @@ body {
 .gloss-sample[data-o="l"] { background-color: var(--tint-la); text-decoration-color: color-mix(in srgb, var(--hue-la) var(--rule-alpha), transparent); text-decoration-style: double; }
 .gloss-sample[data-o="g"] { background-color: var(--tint-gr); text-decoration-color: color-mix(in srgb, var(--hue-gr) var(--rule-alpha), transparent); text-decoration-style: wavy; }
 .gloss-sample[data-o="b"] { background-color: var(--tint-ot); text-decoration-color: color-mix(in srgb, var(--hue-ot) var(--rule-alpha), transparent); text-decoration-style: dashed; }
-.gloss-sample[data-o="u"] { background: none; text-decoration: none; }
+.gloss-sample[data-o="u"],
+.gloss-sample[data-o="p"] { background: none; text-decoration: none; }
 
 .gloss-line {
   font-family: var(--font-utility);

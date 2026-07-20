@@ -19,6 +19,7 @@ import {
 } from "@/lib/analyze";
 import { decodeShare, encodeShare } from "@/lib/share";
 import { useLexicon } from "@/lib/useLexicon";
+import { ComparisonRows } from "./ComparisonRows";
 import { CompositionBar } from "./CompositionBar";
 import { EraSlider, MAX_CENTURY } from "./EraSlider";
 import { IlluminatedLeaf, type GlossTarget } from "./IlluminatedLeaf";
@@ -148,11 +149,16 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
       {/* ---- the leaf column ---- */}
       <div className="leaf-column">
         {view === "illuminated" && comp && (
-          <CompositionBar
-            comp={comp}
-            highlight={highlightOrigin}
-            onHighlight={setHighlightOrigin}
-          />
+          <>
+            <CompositionBar
+              comp={comp}
+              highlight={highlightOrigin}
+              onHighlight={setHighlightOrigin}
+            />
+            {lexState.status === "ready" && (
+              <ComparisonRows specimens={specimens} lexicon={lexState.lexicon} />
+            )}
+          </>
         )}
 
         {view === "editing" ? (

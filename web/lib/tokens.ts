@@ -21,6 +21,7 @@ export const ORIGIN_META: Record<Origin, OriginMeta> = {
   latin: { key: "l", name: "Latin", abbr: "LA", fromPhrase: "from Latin" },
   greek: { key: "g", name: "Greek", abbr: "GR", fromPhrase: "from Greek" },
   other: { key: "b", name: "Other borrowing", abbr: "BR", fromPhrase: "borrowed" },
+  proper: { key: "p", name: "Proper name", abbr: "", fromPhrase: "" },
   unknown: { key: "u", name: "No etymology on record", abbr: "", fromPhrase: "" },
 };
 
@@ -31,6 +32,7 @@ export const ORIGIN_ORDER: Origin[] = [
   "latin",
   "greek",
   "other",
+  "proper",
   "unknown",
 ];
 

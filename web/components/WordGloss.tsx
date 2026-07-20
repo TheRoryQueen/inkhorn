@@ -79,7 +79,9 @@ export function WordGloss({ target, container, onClose }: Props) {
           {word}
         </span>
       </span>
-      {unknown ? (
+      {info.origin === "proper" ? (
+        <span className="gloss-line">A proper name — no etymology tracked.</span>
+      ) : unknown ? (
         <span className="gloss-line">No etymology on record.</span>
       ) : (
         <>
