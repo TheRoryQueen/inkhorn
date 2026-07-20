@@ -94,8 +94,9 @@ def upsert_form(conn: sqlite3.Connection, form: str, base: str) -> None:
 
 
 def upsert_pending(conn: sqlite3.Connection, lemma: str, pos: str, base: str) -> None:
+    # first etymology wins, matching upsert_word's policy
     conn.execute(
-        "INSERT OR REPLACE INTO pending_derived(lemma, pos, base) VALUES(?,?,?)",
+        "INSERT OR IGNORE INTO pending_derived(lemma, pos, base) VALUES(?,?,?)",
         (lemma, pos, base),
     )
 

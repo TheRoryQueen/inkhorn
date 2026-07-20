@@ -62,5 +62,43 @@
 
   /* -- z scale ---------------------------------------------------- */
   --z-margin: 2;
-  --z-gloss: 10; /* word-gloss popover */
+  --z-gloss: 10; /* word-gloss footnote bar */
+
+  --logo-filter: none;
+  color-scheme: light;
+}
+
+/* ============================================================
+   Night leaf — dark mode. Same hue system; only the paper, ink,
+   accent, and tint strengths change. Applied by system preference,
+   overridable per-session via the Day/Night toggle (html[data-theme]).
+   ============================================================ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1a1613;
+    --ink: #ece5d8;
+    --ink-60: rgba(236, 229, 216, 0.66);
+    --ink-38: rgba(236, 229, 216, 0.42);
+    --ink-12: rgba(236, 229, 216, 0.15);
+    --madder: #e0705f;
+    --tint-alpha: 30%;
+    --tint-strong-alpha: 52%;
+    --rule-alpha: 92%;
+    --logo-filter: invert(0.92) brightness(1.08);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #1a1613;
+  --ink: #ece5d8;
+  --ink-60: rgba(236, 229, 216, 0.66);
+  --ink-38: rgba(236, 229, 216, 0.42);
+  --ink-12: rgba(236, 229, 216, 0.15);
+  --madder: #e0705f;
+  --tint-alpha: 30%;
+  --tint-strong-alpha: 52%;
+  --rule-alpha: 92%;
+  --logo-filter: invert(0.92) brightness(1.08);
+  color-scheme: dark;
 }

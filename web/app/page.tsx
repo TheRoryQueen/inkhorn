@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { InsertionSpace, type Specimen } from "@/components/InsertionSpace";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 function specimen(slug: string, title: string): Specimen {
   const text = readFileSync(
@@ -19,11 +20,21 @@ export default function Page() {
 
   return (
     <main className="page">
+      <ThemeToggle />
       <header className="masthead">
-        <h1 className="masthead-title">Etymological X-Ray</h1>
+        <h1 className="masthead-title">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Inkhorn"
+            className="masthead-logo"
+            width={1200}
+            height={255}
+          />
+        </h1>
         <p className="masthead-sub">
-          Every word carries its history. Paste a text and see where each word
-          came from, and when.
+          The etymological x-ray: every word carries its history. Paste a text
+          and see where each word came from, and when.
         </p>
       </header>
 

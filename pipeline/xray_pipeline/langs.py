@@ -88,14 +88,16 @@ STEP_TEMPLATES: frozenset[str] = frozenset(
 
 #: Template names that indicate word-formation within English from named parts.
 MORPHOLOGY_TEMPLATES: frozenset[str] = frozenset(
-    {"af", "affix", "suffix", "prefix", "compound", "confix", "blend", "univerbation",
-     "surf"}  # surf = surface analysis: "pilgrim + -age"
+    {"af", "affix", "suffix", "prefix", "compound", "com", "com+", "confix", "blend",
+     "univerbation",
+     "surf",  # surface analysis: "pilgrim + -age"
+     "contraction", "deverbal", "clipping", "back-form", "backform"}
 )
 
 #: Templates that mention other languages but are NOT ancestry.
 IGNORED_TEMPLATES: frozenset[str] = frozenset(
     {"cog", "cognate", "ncog", "noncog", "doublet", "dbt", "m", "mention", "l", "link",
-     "root", "PIE root", "etymon", "glossary", "rfe", "unk", "onomatopoeic", "onom"}
+     "root", "PIE root", "glossary", "rfe", "unk", "onomatopoeic", "onom"}
 )
 
 

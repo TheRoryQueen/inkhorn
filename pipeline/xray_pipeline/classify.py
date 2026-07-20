@@ -79,14 +79,49 @@ class Step:
     source: str
 
 
+#: language tokens inside etymon chain syntax that are NOT language codes
+_ETYMON_NOISE = frozenset({"id", "ety", "tree", "text", "sense"})
+
+_ETYMON_LANG_RE = re.compile(r"(?:^|[<>])([a-z][a-z0-9-]{1,11}):")
+
+_ETYMON_MODES: dict[str, str] = {
+    ":inh": "inh",
+    ":bor": "bor",
+    ":lbor": "lbor",
+    ":slbor": "slbor",
+    ":der": "der",
+    ":unadapted borrowing": "ubor",
+}
+
+
+def _etymon_steps(args: dict[str, Any]) -> list[Step]:
+    """Parse the nested etymon syntax: "enm:day<ety:bor<fro:...>>" -> steps.
+
+    Language codes appear in chain order; <id:...>/<ety:...> annotations are
+    noise. Only arg "3" carries the chain (":afeq" re-analyses follow later).
+    """
+    mode = _ETYMON_MODES.get(str(args.get("2", "")).strip())
+    if mode is None:
+        return []
+    chain = str(args.get("3", ""))
+    langs = [c for c in _ETYMON_LANG_RE.findall(chain) if c not in _ETYMON_NOISE]
+    steps: list[Step] = []
+    for i, code in enumerate(langs):
+        steps.append(Step(template=mode if i == 0 else "der", receiving="en", source=code))
+    return steps
+
+
 def steps_from_templates(templates: list[dict[str, Any]]) -> list[Step]:
     """Extract ordered ancestry steps from kaikki etymology_templates."""
     steps: list[Step] = []
     for t in templates:
         name = t.get("name", "")
+        args = t.get("args", {})
+        if name in ("etymon", "ety"):
+            steps.extend(_etymon_steps(args))
+            continue
         if name in IGNORED_TEMPLATES or name not in STEP_TEMPLATES:
             continue
-        args = t.get("args", {})
         receiving = str(args.get("1", "")).strip()
         source = str(args.get("2", "")).strip()
         if not source:
@@ -241,19 +276,62 @@ def classify_text(etymology_text: str) -> Classification | None:
     return Classification(best[1], best[2], "low", (), "text")
 
 
+def _clean_part(raw: str) -> str:
+    """Strip etymon annotations and language prefixes: "en:down-<id:x>" -> "down-"."""
+    part = raw.split("<")[0].strip()
+    if ":" in part:
+        lang, _, term = part.partition(":")
+        if lang not in ("en", ""):
+            return ""
+        part = term
+    return part
+
+
 def morphology_base(templates: list[dict[str, Any]]) -> str | None:
     """For English-internal formations (suffix/prefix/compound), the base word."""
     for t in templates:
         name = t.get("name", "")
+        args = t.get("args", {})
+        if name in ("etymon", "ety") and str(args.get("2", "")).strip() == ":af":
+            for key in ("3", "4", "5", "6"):
+                part = _clean_part(str(args.get(key, "")))
+                if part and not part.startswith("-") and not part.endswith("-"):
+                    return part.split()[0].lower()
+            continue
         if name not in MORPHOLOGY_TEMPLATES:
             continue
-        args = t.get("args", {})
-        if str(args.get("1", "")) != "en":
+        first = str(args.get("1", ""))
+        # compound variant: {"1": "+com", "2": "en", "3": "any", "4": "one"}
+        if first.startswith("+"):
+            if str(args.get("2", "")) != "en":
+                continue
+            part_keys: tuple[str, ...] = ("3", "4", "5")
+        elif first == "en":
+            part_keys = ("2", "3")
+        else:
             continue
-        for key in ("2", "3"):
+        for key in part_keys:
             part = str(args.get(key, "")).strip()
             if part and not part.startswith("-") and not part.endswith("-"):
-                return part.lower()
+                # multiword bases ("going to", "log in"): the head word carries
+                # the origin
+                return part.split()[0].lower()
+    return None
+
+
+_TEXT_BASE_RE = re.compile(
+    r"\b(?:[Rr]espelling|[Aa]lteration|[Vv]ariant|[Cc]lipping|[Cc]ontraction|"
+    r"[Aa]bbreviation|[Ss]hortening|[Bb]ack-formation) (?:of|from) ([A-Za-z'’-]+)"
+)
+
+
+def text_base(etymology_text: str) -> str | None:
+    """Prose-only formations: "A respelling of OK." -> "ok"."""
+    m = _TEXT_BASE_RE.search(etymology_text or "")
+    if m:
+        base = m.group(1).strip("'’-").lower()
+        if len(base) >= 2:  # "O.K." must not yield base "o"
+            return base
     return None
 
 
@@ -290,4 +368,8 @@ def classify_entry(entry: dict[str, Any]) -> Classification | str | None:
     base = morphology_base(templates)
     if base is not None:
         return base
-    return classify_text(entry.get("etymology_text") or "")
+    text = entry.get("etymology_text") or ""
+    ct = classify_text(text)
+    if ct is not None:
+        return ct
+    return text_base(text)

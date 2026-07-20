@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // keep the leaf clean: no floating dev badge over the gloss bar
+  devIndicators: false,
 };
 
 export default nextConfig;

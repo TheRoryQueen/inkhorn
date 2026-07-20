@@ -16,7 +16,7 @@ const splineMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Etymological X-Ray",
+  title: "Inkhorn — Etymological X-Ray",
   description:
     "Paste any English text and see every word color-coded by its language of origin — Old English, Norse, French, Latin, Greek.",
 };

@@ -20,8 +20,8 @@ import {
 import { useLexicon } from "@/lib/useLexicon";
 import { CompositionBar } from "./CompositionBar";
 import { EraSlider, MAX_CENTURY } from "./EraSlider";
+import { GlossBar } from "./GlossBar";
 import { IlluminatedLeaf, type GlossTarget } from "./IlluminatedLeaf";
-import { WordGloss } from "./WordGloss";
 
 export interface Specimen {
   slug: string;
@@ -64,6 +64,11 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
     requestAnimationFrame(() => textareaRef.current?.focus());
   }, []);
 
+  const newLeaf = useCallback(() => {
+    setText("");
+    backToEdit();
+  }, [backToEdit]);
+
   const onTextareaKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -87,19 +92,14 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
   const comp = useMemo(() => (tokens ? composition(tokens) : null), [tokens]);
 
   return (
-    <div className="insertion" data-view={view} data-hl={highlightOrigin ?? undefined}>
-      {/* ---- left margin ---- */}
-      <aside
-        className="margin margin-left"
-        aria-label="Leaf notes"
-        aria-hidden={view === "editing"}
-      >
-        {view === "illuminated" && (
-          <button type="button" className="marginal-note" onClick={backToEdit}>
-            Edit text
-          </button>
-        )}
-      </aside>
+    <div
+      className="insertion"
+      data-view={view}
+      data-hl={highlightOrigin ?? undefined}
+      data-gloss-open={gloss ? "" : undefined}
+    >
+      {/* ---- left margin (breathing room; actions live below the leaf) ---- */}
+      <aside className="margin margin-left" aria-hidden="true" />
 
       {/* ---- the leaf column ---- */}
       <div className="leaf-column">
@@ -169,24 +169,28 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
             </nav>
           </div>
         ) : (
-          <div className="leaf-region" ref={leafRegionRef}>
-            {tokens && (
-              <IlluminatedLeaf
-                tokens={tokens}
-                showLabels={showLabels}
-                chunked={tokens.length > CHUNK_THRESHOLD}
-                gloss={gloss}
-                onWord={setGloss}
-              />
-            )}
-            {gloss && (
-              <WordGloss
-                target={gloss}
-                container={leafRegionRef as RefObject<HTMLDivElement>}
-                onClose={() => setGloss(null)}
-              />
-            )}
-          </div>
+          <>
+            <div className="leaf-region" ref={leafRegionRef}>
+              {tokens && (
+                <IlluminatedLeaf
+                  tokens={tokens}
+                  showLabels={showLabels}
+                  chunked={tokens.length > CHUNK_THRESHOLD}
+                  gloss={gloss}
+                  onWord={setGloss}
+                />
+              )}
+            </div>
+            <div className="leaf-actions">
+              <button type="button" className="paper-button paper-button-quiet" onClick={backToEdit}>
+                Edit text
+              </button>
+              <button type="button" className="paper-button paper-button-quiet" onClick={newLeaf}>
+                New leaf
+              </button>
+            </div>
+            {gloss && <GlossBar target={gloss} onClose={() => setGloss(null)} />}
+          </>
         )}
       </div>
 

@@ -1,5 +1,19 @@
 # AUDIT.md — hardening pass, v1
 
+> **Round 2 addendum (Inkhorn update).** Re-run after the rebrand, gloss bar,
+> dark mode, action buttons, and mobile pass: axe still **0 violations** in both
+> states (light; dark shares the same DOM), keyboard walkthrough **13/13**
+> (first Tab now lands on the theme toggle, second on the textarea), 50k stress
+> unchanged (first paint ~220 ms, full render ~6.4 s), reduced-motion intact,
+> and the gloss bar adds `role="status"`, Esc-close, and focus return. Dark
+> tokens raise tint alpha to 30% and use lighter madder `#E0705F`; light-ink
+> text on dark tints clears 4.5:1 throughout (light ink #ECE5D8 vs. dark tints
+> computed ≥ 9:1). Pipeline template coverage expanded (etymon/ety, surf +com,
+> com, contraction, deverbal, respelling-of prose); lexicon now 165.6 KB gz,
+> 33,277 of top-50k covered. Known accepted gap: "okay" stays neutral — its
+> chain dead-ends in the disputed "oll korrect" joke etymology, which matches
+> scholarly uncertainty.
+
 Run against the ship-blocking floor in DESIGN_SPEC.md and the Definition of Done in
 CLAUDE.md. Method: Playwright (Chromium) driving the live app at 1440/768/375 px,
 axe-core 4.x, programmatic WCAG contrast math, DOM mutation observation.

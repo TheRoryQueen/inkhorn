@@ -106,7 +106,7 @@ def run(
         if isinstance(result, Classification):
             dbm.upsert_word(conn, lemma, pos, result)
             stats["classified"] += 1
-        elif isinstance(result, str):
+        elif isinstance(result, str) and result != lemma:  # self-reference never resolves
             dbm.upsert_pending(conn, lemma, pos, result)
             stats["pending"] += 1
         else:

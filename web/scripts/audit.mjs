@@ -18,9 +18,10 @@ results.axe.empty = (await new AxeBuilder({ page }).analyze()).violations.map(
 
 /* ---------- keyboard walkthrough ---------- */
 // State 1→2: tab reaches textarea, type, specimen buttons reachable
+await page.keyboard.press("Tab"); // theme toggle is first
 await page.keyboard.press("Tab");
 const first = await page.evaluate(() => document.activeElement?.tagName);
-kb("first Tab lands on textarea", first === "TEXTAREA", first);
+kb("Tab order reaches textarea after theme toggle", first === "TEXTAREA", first);
 await page.getByRole("button", { name: "Chaucer" }).click();
 await page.locator(".leaf-textarea").focus();
 await page.keyboard.press("ControlOrMeta+Enter");
@@ -37,14 +38,14 @@ const firstWord = page.locator("button.w").first();
 await firstWord.focus();
 await page.keyboard.press("Enter");
 await page.waitForTimeout(200);
-kb("Enter opens gloss", (await page.locator(".word-gloss").count()) === 1);
+kb("Enter opens gloss", (await page.locator(".gloss-bar").count()) === 1);
 kb(
   "aria-expanded set",
   (await firstWord.getAttribute("aria-expanded")) === "true",
 );
 await page.keyboard.press("Escape");
 await page.waitForTimeout(200);
-kb("Esc closes gloss", (await page.locator(".word-gloss").count()) === 0);
+kb("Esc closes gloss", (await page.locator(".gloss-bar").count()) === 0);
 kb(
   "focus returns to word",
   await page.evaluate(() => document.activeElement?.id === "w-0"),
@@ -55,7 +56,7 @@ kb(
 await firstWord.click();
 await page.locator("button.w").nth(3).click();
 await page.waitForTimeout(150);
-kb("one gloss at a time", (await page.locator(".word-gloss").count()) === 1);
+kb("one gloss at a time", (await page.locator(".gloss-bar").count()) === 1);
 await page.keyboard.press("Escape");
 
 // slider: real range, arrows work, aria-valuetext
@@ -168,7 +169,7 @@ results.contrast = await page.evaluate(() => {
   results.stress.fullRenderMs = Date.now() - t0;
   results.stress.wordButtons = await page.locator("button.w").count();
   // CSS locator: getByRole would enumerate 100k buttons
-  await page.locator(".margin-left .marginal-note").click();
+  await page.locator(".leaf-actions .paper-button").first().click();
 
   // over the cap
   const over = text + " " + new Array(20).fill("overflow words here now").join(" ");
