@@ -15,10 +15,24 @@ const splineMono = Spline_Sans_Mono({
   subsets: ["latin"],
 });
 
+const description =
+  "Paste any English text and see every word color-coded by its language of origin — Old English, Norse, French, Latin, Greek.";
+
 export const metadata: Metadata = {
   title: "Inkhorn — Etymological X-Ray",
-  description:
-    "Paste any English text and see every word color-coded by its language of origin — Old English, Norse, French, Latin, Greek.",
+  description,
+  openGraph: {
+    title: "Inkhorn — Etymological X-Ray",
+    description,
+    type: "website",
+    images: [{ url: "/og.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Inkhorn — Etymological X-Ray",
+    description,
+    images: ["/og.png"],
+  },
 };
 
 export default function RootLayout({

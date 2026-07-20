@@ -17,6 +17,7 @@ import {
   tokenize,
   type Token,
 } from "@/lib/analyze";
+import { decodeShare, encodeShare } from "@/lib/share";
 import { useLexicon } from "@/lib/useLexicon";
 import { CompositionBar } from "./CompositionBar";
 import { EraSlider, MAX_CENTURY } from "./EraSlider";
@@ -39,6 +40,8 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
   const [showLabels, setShowLabels] = useState(false);
   const [gloss, setGloss] = useState<GlossTarget | null>(null);
   const [highlightOrigin, setHighlightOrigin] = useState<string | null>(null);
+  const [shareNote, setShareNote] = useState<"copied" | "too-long" | "bad-link" | null>(null);
+  const [pendingShared, setPendingShared] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const leafRegionRef = useRef<HTMLDivElement>(null);
@@ -78,6 +81,47 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
     },
     [illuminate],
   );
+
+  // A shared link (#t=...) restores the text and, once the lexicon is ready,
+  // illuminates it. Auto-running is the one sanctioned exception to "the user
+  // performs the illuminating act": the sender already performed it.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.startsWith("#t=")) return;
+    let cancelled = false;
+    decodeShare(hash.slice(3)).then((shared) => {
+      if (cancelled) return;
+      if (shared === null) {
+        setShareNote("bad-link");
+      } else {
+        setText(shared);
+        setPendingShared(shared);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (pendingShared === null || lexState.status !== "ready") return;
+    setTokens(tokenize(pendingShared, lexState.lexicon));
+    setView("illuminated");
+    setPendingShared(null);
+  }, [pendingShared, lexState]);
+
+  const copyLink = useCallback(async () => {
+    const payload = await encodeShare(text);
+    if (payload === null) {
+      setShareNote("too-long");
+      return;
+    }
+    const url = `${window.location.origin}${window.location.pathname}#t=${payload}`;
+    window.history.replaceState(null, "", `#t=${payload}`);
+    await navigator.clipboard.writeText(url);
+    setShareNote("copied");
+    window.setTimeout(() => setShareNote(null), 2200);
+  }, [text]);
 
   // Esc closes the gloss from anywhere in the region
   useEffect(() => {
@@ -150,6 +194,11 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
                 Couldn’t load the lexicon — reload the page to try again.
               </p>
             )}
+            {shareNote === "bad-link" && (
+              <p className="margin-warn" role="alert">
+                Couldn’t read that link — the leaf is blank.
+              </p>
+            )}
             <nav className="specimens" aria-label="Specimen texts">
               {specimens.map((s, i) => (
                 <span key={s.slug}>
@@ -195,6 +244,15 @@ export function InsertionSpace({ specimens }: { specimens: Specimen[] }) {
               <button type="button" className="paper-button paper-button-quiet" onClick={newLeaf}>
                 New leaf
               </button>
+              <button type="button" className="paper-button paper-button-quiet" onClick={copyLink}>
+                {shareNote === "copied" ? "Link copied" : "Copy link"}
+              </button>
+              <span className="margin-count" role="status" aria-live="polite">
+                {shareNote === "too-long" && (
+                  <span className="margin-warn">Too long to share as a link.</span>
+                )}
+                {shareNote === "copied" && <span className="sr-only">Link copied</span>}
+              </span>
             </div>
           </>
         )}

@@ -721,6 +721,61 @@ body {
 }
 
 /* ============================================================
+   Print: the leaf and its legend, nothing else. Labels forced on —
+   tints may not survive a grayscale printer; the abbreviations must.
+   ============================================================ */
+@media print {
+  .theme-toggle,
+  .margin,
+  .leaf-actions,
+  .specimens,
+  .leaf-foot {
+    display: none !important;
+  }
+
+  .page {
+    padding: 0;
+  }
+
+  .insertion {
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
+
+  .leaf-lit {
+    border: none;
+    padding: 0;
+  }
+
+  .leaf-lit .w {
+    animation: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* force origin labels on regardless of the toggle */
+  .leaf-lit .w:not([data-ab=""])::after {
+    content: attr(data-ab);
+    font-family: var(--font-utility);
+    font-size: 0.55em;
+    letter-spacing: 0.08em;
+    vertical-align: 0.35em;
+    margin-left: 0.18em;
+    color: color-mix(in srgb, var(--ink) 72%, var(--paper));
+  }
+
+  .composition-strip,
+  .legend-swatch {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .word-gloss {
+    display: none;
+  }
+}
+
+/* ============================================================
    Reduced motion: instant state, nothing above 80 ms
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
